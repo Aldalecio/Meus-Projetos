@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IMR - HU Brasil | Aferição Contratual</title>
+    <style>
+        :root {
+            --azul-fundo: #f4f7f9;
+            --azul-hu: #1a365d;
+            --azul-secundario: #2c4a75;
+            --verde-acao: #27ae60;
+            --vermelho-alerta: #c0392b;
+            --laranja-alerta: #d35400;
+            --branco: #ffffff;
+            --cinza: #7f8c8d;
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--azul-fundo); color: #333; margin: 0; padding: 0; }
+        
+        .header { background-color: var(--branco); padding: 20px 40px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { margin: 0; color: var(--azul-hu); font-size: 24px; }
+        .header p { margin: 5px 0 0 0; color: var(--cinza); font-size: 14px; }
+
+        .container { max-width: 1000px; margin: 20px auto; padding: 0 20px; }
+        
+        .card { background-color: var(--branco); border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-left: 5px solid var(--azul-hu); }
+        .card h2 { margin-top: 0; color: var(--azul-hu); font-size: 18px; border-bottom: 1px solid #eee; padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+
+        .row { display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 15px; align-items: center; }
+        .form-group { flex: 1; min-width: 200px; }
+        .form-group label { display: block; font-weight: bold; font-size: 13px; margin-bottom: 5px; color: var(--azul-hu); }
+        .form-group input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; box-sizing: border-box; }
+        .form-group input.center { text-align: center; font-weight: bold; }
+
+        .variable-group { display: flex; justify-content: space-between; align-items: center; background-color: #f9fbfd; padding: 10px; border: 1px solid #e1e8ed; border-radius: 4px; margin-bottom: 10px; }
+        .variable-group label { width: 70%; font-size: 14px; }
+        .variable-group input { width: 25%; padding: 8px; text-align: center; border: 1px solid #ccc; border-radius: 4px; font-weight: bold; }
+
+        .btn-prompt { background-color: var(--azul-secundario); color: var(--branco); border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; }
+        .btn-prompt:hover { background-color: #1e3352; }
+
+        .status-box { padding: 10px; border-radius: 4px; font-weight: bold; text-align: right; flex-grow: 1; }
+        .status-ok { color: var(--verde-acao); }
+        .status-warn { color: var(--laranja-alerta); }
+        .status-crit { color: var(--vermelho-alerta); }
+
+        .footer-card { background-color: var(--branco); border-radius: 8px; padding: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; border: 1px solid #ddd; }
+        .glosa-info h3 { margin: 0 0 5px 0; color: var(--cinza); font-size: 14px; }
+        .glosa-info .valor-glosa { margin: 0; font-size: 32px; font-weight: bold; color: var(--verde-acao); }
+        
+        .perc-box { background-color: var(--verde-acao); color: white; padding: 15px 30px; border-radius: 8px; text-align: center; }
+        .perc-box p { margin: 0 0 5px 0; font-size: 12px; }
+        .perc-box h2 { margin: 0; font-size: 36px; }
+
+        .actions { display: flex; gap: 15px; margin-bottom: 40px; }
+        .btn-clear { flex: 1; background-color: #95a5a6; color: white; padding: 15px; border: none; border-radius: 4px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .btn-print { flex: 2; background-color: var(--verde-acao); color: white; padding: 15px; border: none; border-radius: 4px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .btn-print:hover { background-color: #219653; }
+
+        .copyright { text-align: center; color: var(--cinza); font-size: 12px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div>
+            <h1>ÍNDICE DE MEDIÇÃO DE RESULTADOS</h1>
+            <p>Painel de Controle e Aferição Contratual - HU Brasil</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <h2>1. Base de Cálculo da Fatura Mensal</h2>
+            <div class="row">
+                <div class="form-group">
+                    <label>Período de Medição (Início)</label>
+                    <input type="text" id="data_ini" placeholder="DD/MM/AAAA" oninput="mascaraData(this)">
+                </div>
+                <div class="form-group">
+                    <label>Período de Medição (Fim)</label>
+                    <input type="text" id="data_fim" placeholder="DD/MM/AAAA" oninput="mascaraData(this)">
+                </div>
+                <div class="form-group">
+                    <label>Valor Bruto da Medição (R$)</label>
+                    <input type="text" id="valor_bruto" value="0,00" oninput="mascaraMoeda(this); calcularTudo();" class="center">
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Ind 1: Desempenho da Equipe (Teto: 4%) 
+                <span id="status_ind1" class="status-box status-ok">IPE: 100.0% | Excelência (Glosa: 0.0%)</span>
+            </h2>
+            
+            <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                <span style="font-size: 12px; color: #555;"><i>Cálculo de Pontualidade requer Efetivo Ativo:</i></span>
+                <button class="btn-prompt" onclick="copiarPromptIA()">🤖 Copiar Prompt IA</button>
+            </div>
+            
+            <div class="variable-group">
+                <label>Efetivo Total Ativo no Mês (Nº de Colaboradores):</label>
+                <input type="number" id="efetivo" value="116" oninput="calcularTudo()">
+            </div>
+            <div class="variable-group">
+                <label><b>Var 1:</b> Somatório de Ocorrências (Atrasos >10m / Saídas Antec.):</label>
+                <input type="number" id="oc_ponto" value="0" oninput="calcularTudo()">
+            </div>
+            <div class="variable-group">
+                <label><b>Var 2:</b> Nº Flagrantes validados (Falta de Uniforme/Crachá):</label>
+                <input type="number" id="oc_vest" value="0" oninput="calcularTudo()">
+            </div>
+            <div class="variable-group">
+                <label><b>Var 3:</b> Nº E-mails/Ofícios respondidos fora do prazo:</label>
+                <input type="number" id="oc_com" value="0" oninput="calcularTudo()">
+            </div>
+            <div class="variable-group">
+                <label><b>Var 4:</b> Nº Ocorrências (Equipamentos inoperantes/faltantes):</label>
+                <input type="number" id="oc_eq" value="0" oninput="calcularTudo()">
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Ind 2: Qualidade / Continuidade Operacional (Teto: 3%)
+                <span id="status_ind2" class="status-box status-ok">0 Postos | Excelência (Glosa: 0.0%)</span>
+            </h2>
+            <p style="font-size: 12px; color: #555; margin-top: 0;">Somatório absoluto de postos descobertos por falta de cobertura do ferista. Não há tolerância.</p>
+            <div class="variable-group">
+                <label>Quantidade de Postos Descobertos (Dia/Posto):</label>
+                <input type="number" id="oc_postos" value="0" oninput="calcularTudo()">
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Ind 3: Satisfação do Usuário (Teto: 3%)
+                <span id="status_ind3" class="status-box status-ok">0 RNVs | Excelência (Glosa: 0.0%)</span>
+            </h2>
+            <p style="font-size: 12px; color: #555; margin-top: 0;">Aferição mediante consolidação da pesquisa via QR Code. Avaliar apenas ocorrências validadas.</p>
+            <div class="variable-group">
+                <label>Quantidade de Reclamações Negativas Validadas (RNV):</label>
+                <input type="number" id="rnv" value="0" oninput="calcularTudo()">
+            </div>
+        </div>
+
+        <div class="footer-card">
+            <div class="glosa-info">
+                <h3>ADEQUAÇÃO FINAL NO PAGAMENTO</h3>
+                <p class="valor-glosa" id="lbl_valor_glosa">R$ 0,00</p>
+            </div>
+            <div class="perc-box" id="box_perc">
+                <p>DESCONTO TOTAL</p>
+                <h2 id="lbl_perc_final">0,00%</h2>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button class="btn-clear" onclick="limparTudo()">LIMPAR DADOS</button>
+            <button class="btn-print" onclick="gerarRelatorioHTML()">🖨️ GERAR E IMPRIMIR RELATÓRIO DO IMR</button>
+        </div>
+
+        <div class="copyright">
+            © 2026 Aldalécio Vital | Desenvolvido para HU Brasil
+        </div>
+    </div>
+
+    <script>
+        // Formatação de Moeda
+        function mascaraMoeda(i) {
+            let v = i.value.replace(/\D/g,'');
+            v = (v/100).toFixed(2) + '';
+            v = v.replace(".", ",");
+            v = v.replace(/(\d)(?=(\d{3})+(?!\d))/g, '$1.');
+            i.value = v;
+        }
+
+        // Formatação de Data
+        function mascaraData(i) {
+            let v = i.value.replace(/\D/g,'').slice(0, 8);
+            if (v.length >= 5) { i.value = v.slice(0,2) + '/' + v.slice(2,4) + '/' + v.slice(4); }
+            else if (v.length >= 3) { i.value = v.slice(0,2) + '/' + v.slice(2); }
+            else { i.value = v; }
+        }
+
+        function getFloatValue(id) {
+            let v = document.getElementById(id).value.replace(/\./g, '').replace(',', '.');
+            return parseFloat(v) || 0;
+        }
+
+        function getIntValue(id) {
+            return parseInt(document.getElementById(id).value) || 0;
+        }
+
+        function formataMoedaStr(valor) {
+            return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function copiarPromptIA() {
+            const prompt = `Atue como um auditor de fiscalização de contratos administrativos. Analise o espelho de ponto eletrônico em formato PDF anexo e extraia EXATAMENTE duas informações vitais para o nosso IMR:\n\n1. O número total de colaboradores (efetivo ativo no mês).\n2. O somatório TOTAL de ocorrências de impontualidade cometidas por toda a equipe.\n\n⚠️ REGRAS MATEMÁTICAS PARA CONTAR AS OCORRÊNCIAS:\n- Você deve aplicar uma TOLERÂNCIA ESTRITA DE 10 MINUTOS na entrada e na saída.\n- Atraso na Entrada: Contabilize 1 ocorrência apenas se o colaborador registrar a entrada com MAIS DE 10 MINUTOS de atraso em relação ao seu horário contratual.\n- Saída Antecipada: Contabilize 1 ocorrência apenas se o colaborador registrar a saída com MAIS DE 10 MINUTOS de antecedência em relação ao seu horário contratual.\n- EXCLUSÕES: Faltas integrais, atestados médicos, folgas, declarações de horas ou férias NÃO devem ser contabilizados como ocorrência de impontualidade. Ignore-os.\n\nMe retorne o resultado de forma direta.`;
+            navigator.clipboard.writeText(prompt).then(() => {
+                alert("O prompt de instrução foi copiado com sucesso!\n\nAgora, abra a sua plataforma de Inteligência Artificial (ex: Gemini, ChatGPT), cole o texto, anexe o PDF do espelho de ponto e envie.");
+            });
+        }
+
+        function limparTudo() {
+            document.getElementById('data_ini').value = '';
+            document.getElementById('data_fim').value = '';
+            document.getElementById('valor_bruto').value = '0,00';
+            
+            document.getElementById('efetivo').value = '116';
+            document.getElementById('oc_ponto').value = '0';
+            document.getElementById('oc_vest').value = '0';
+            document.getElementById('oc_com').value = '0';
+            document.getElementById('oc_eq').value = '0';
+            document.getElementById('oc_postos').value = '0';
+            document.getElementById('rnv').value = '0';
+            
+            calcularTudo();
+        }
+
+        // Variável global para armazenar dados para o relatório
+        let dadosRelatorio = {};
+
+        function calcularTudo() {
+            let v_fatura = getFloatValue('valor_bruto');
+
+            // === IND 1 (DESEMPENHO EQUIPE) ===
+            let oc_ponto = getIntValue('oc_ponto');
+            let efetivo = getIntValue('efetivo');
+            let oc_vest = getIntValue('oc_vest');
+            let oc_com = getIntValue('oc_com');
+            let oc_eq = getIntValue('oc_eq');
+
+            let ipe = efetivo > 0 ? 100 - ((oc_ponto / (44 * efetivo)) * 100) : 100.0;
+            let glosa_v1 = ipe >= 95.0 ? 0.0 : (ipe >= 90.0 ? 0.40 : (ipe >= 85.0 ? 0.80 : 1.20));
+            let glosa_v2 = oc_vest <= 5 ? 0.0 : (oc_vest <= 10 ? 0.25 : (oc_vest <= 15 ? 0.50 : 0.80));
+            let glosa_v3 = oc_com <= 2 ? 0.0 : (oc_com <= 4 ? 0.25 : (oc_com <= 7 ? 0.50 : 0.80));
+            let glosa_v4 = oc_eq <= 3 ? 0.0 : (oc_eq <= 6 ? 0.40 : (oc_eq <= 9 ? 0.80 : 1.20));
+
+            let perc_ind1 = Math.min(glosa_v1 + glosa_v2 + glosa_v3 + glosa_v4, 4.00);
+            let st_i1 = perc_ind1 === 0 ? "Excelência" : (perc_ind1 < 2.0 ? "Atenção" : "Crítico");
+            let cor_i1 = perc_ind1 === 0 ? "var(--verde-acao)" : (perc_ind1 < 2.0 ? "var(--laranja-alerta)" : "var(--vermelho-alerta)");
+            
+            let el_st1 = document.getElementById('status_ind1');
+            el_st1.innerText = `IPE: ${ipe.toFixed(1)}% | ${st_i1} (Glosa: ${perc_ind1.toFixed(2)}%)`;
+            el_st1.style.color = cor_i1;
+
+            // === IND 2 (CONTINUIDADE) ===
+            let oc_postos = getIntValue('oc_postos');
+            let perc_ind2 = oc_postos === 0 ? 0.0 : (oc_postos <= 3 ? 0.75 : (oc_postos <= 6 ? 1.50 : (oc_postos <= 9 ? 2.25 : 3.00)));
+            let st_i2 = oc_postos === 0 ? "Excelência" : (oc_postos <= 3 ? "Atenção" : (oc_postos <= 9 ? "Crítico" : "Inaceitável"));
+            let cor_i2 = oc_postos === 0 ? "var(--verde-acao)" : (oc_postos <= 3 ? "var(--laranja-alerta)" : "var(--vermelho-alerta)");
+            
+            let el_st2 = document.getElementById('status_ind2');
+            el_st2.innerText = `${oc_postos} Postos | ${st_i2} (Glosa: ${perc_ind2.toFixed(2)}%)`;
+            el_st2.style.color = cor_i2;
+
+            // === IND 3 (SATISFAÇÃO) ===
+            let rnv = getIntValue('rnv');
+            let perc_ind3 = rnv <= 33 ? 0.0 : (rnv <= 45 ? 1.0 : (rnv <= 55 ? 1.5 : (rnv <= 65 ? 2.0 : 3.0)));
+            let st_i3 = rnv <= 33 ? "Excelência" : (rnv <= 45 ? "Atenção" : (rnv <= 65 ? "Crítico" : "Inaceitável"));
+            let cor_i3 = rnv <= 33 ? "var(--verde-acao)" : (rnv <= 45 ? "var(--laranja-alerta)" : "var(--vermelho-alerta)");
+            
+            let el_st3 = document.getElementById('status_ind3');
+            el_st3.innerText = `${rnv} RNVs | ${st_i3} (Glosa: ${perc_ind3.toFixed(2)}%)`;
+            el_st3.style.color = cor_i3;
+
+            // === CONSOLIDAÇÃO ===
+            let total_perc = perc_ind1 + perc_ind2 + perc_ind3;
+            let v_glosa = v_fatura * (total_perc / 100);
+            let v_liquido = v_fatura - v_glosa;
+
+            document.getElementById('lbl_perc_final').innerText = total_perc.toFixed(2).replace('.', ',') + "%";
+            document.getElementById('lbl_valor_glosa').innerText = formataMoedaStr(v_glosa);
+
+            let cor_global = total_perc > 0 ? "var(--vermelho-alerta)" : "var(--verde-acao)";
+            document.getElementById('box_perc').style.backgroundColor = cor_global;
+            document.getElementById('lbl_valor_glosa').style.color = cor_global;
+
+            // Salvar no state global para gerar PDF
+            dadosRelatorio = {
+                dIni: document.getElementById('data_ini').value || "Não informado",
+                dFim: document.getElementById('data_fim').value || "Não informado",
+                vBruto: formataMoedaStr(v_fatura),
+                vGlosa: formataMoedaStr(v_glosa),
+                vLiq: formataMoedaStr(v_liquido),
+                percGlobal: total_perc.toFixed(2).replace('.', ','),
+                ipe: ipe.toFixed(2).replace('.', ','),
+                glosaV1: glosa_v1.toFixed(2).replace('.', ','),
+                ocVest: oc_vest, glosaV2: glosa_v2.toFixed(2).replace('.', ','),
+                ocCom: oc_com, glosaV3: glosa_v3.toFixed(2).replace('.', ','),
+                ocEq: oc_eq, glosaV4: glosa_v4.toFixed(2).replace('.', ','),
+                percInd1: perc_ind1.toFixed(2).replace('.', ','),
+                ocPostos: oc_postos, percInd2: perc_ind2.toFixed(2).replace('.', ','),
+                rnv: rnv, percInd3: perc_ind3.toFixed(2).replace('.', ','), stI3: st_i3
+            };
+        }
+
+        function gerarRelatorioHTML() {
+            calcularTudo(); // Garante atualização
+            
+            let dataEmissao = new Date().toLocaleString('pt-BR');
+            let html = `
+            <!DOCTYPE html>
+            <html lang="pt-BR">
+            <head>
+                <meta charset="UTF-8">
+                <title>Relatório IMR - ${dataEmissao}</title>
+                <style>
+                    body { font-family: 'Times New Roman', serif; color: #333; max-width: 800px; margin: 0 auto; padding: 40px; line-height: 1.6; }
+                    .cabecalho { text-align: center; margin-bottom: 30px; }
+                    .instituicao { font-family: Arial, sans-serif; font-size: 11pt; font-weight: bold; color: #555; }
+                    .titulo { font-family: Arial, sans-serif; font-size: 16pt; font-weight: bold; color: #1a365d; margin: 10px 0; }
+                    .info-bloco { margin-bottom: 15px; font-size: 11pt; }
+                    .secao-titulo { font-family: Arial, sans-serif; font-size: 12pt; font-weight: bold; color: #1a365d; margin-top: 30px; border-bottom: 1px solid #1a365d; padding-bottom: 5px; }
+                    table { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 10pt; margin: 15px 0; }
+                    th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+                    th { background-color: #f0f4f8; color: #1a365d; }
+                    .left { text-align: left; } .right { text-align: right; }
+                    .destaque td { background-color: #1a365d; color: #fff; font-weight: bold; }
+                    .assinatura { margin-top: 60px; text-align: center; }
+                    .linha-ass { border-top: 1px solid #000; width: 350px; margin: 0 auto 5px auto; }
+                    @media print {
+                        body { padding: 0; }
+                        button { display: none; }
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="cabecalho">
+                    <div class="instituicao">HOSPITAL UNIVERSITÁRIO ALCIDES CARNEIRO - HU BRASIL</div>
+                    <div class="titulo">RELATÓRIO DE MEDIÇÃO DE RESULTADOS – IMR</div>
+                </div>
+                
+                <div class="info-bloco"><strong>Data/Hora de Geração:</strong> ${dataEmissao}</div>
+                <div class="info-bloco"><strong>Período de Medição:</strong> ${dadosRelatorio.dIni} a ${dadosRelatorio.dFim}</div>
+                
+                <div class="secao-titulo">I – AFERIÇÃO DE DESEMPENHO (INDICADORES)</div>
+                <table>
+                    <tr><th class="left">Critério / Indicador Avaliado</th><th>Resultado Obtido</th><th>Glosa</th></tr>
+                    <tr>
+                        <td class="left">Ind 1. Desempenho da Equipe</td>
+                        <td>IPE: ${dadosRelatorio.ipe}% | Outras Ocor: ${dadosRelatorio.ocVest + dadosRelatorio.ocCom + dadosRelatorio.ocEq}</td>
+                        <td><b>${dadosRelatorio.percInd1}%</b></td>
+                    </tr>
+                    <tr>
+                        <td class="left">Ind 2. Continuidade Operacional</td>
+                        <td>${dadosRelatorio.ocPostos} Posto(s) Descoberto(s)</td>
+                        <td><b>${dadosRelatorio.percInd2}%</b></td>
+                    </tr>
+                    <tr>
+                        <td class="left">Ind 3. Satisfação do Usuário</td>
+                        <td>${dadosRelatorio.rnv} RNV(s) registradas</td>
+                        <td><b>${dadosRelatorio.percInd3}%</b></td>
+                    </tr>
+                </table>
+
+                <div class="secao-titulo">II – MATRIZ DE CÁLCULO IND 01 (Teto 4,00%)</div>
+                <ul style="font-size: 11pt;">
+                    <li><strong>Var 1 (Pontualidade):</strong> IPE apurado: ${dadosRelatorio.ipe}%. Glosa: ${dadosRelatorio.glosaV1}%.</li>
+                    <li><strong>Var 2 (Vestimenta):</strong> ${dadosRelatorio.ocVest} ocorrência(s). Glosa: ${dadosRelatorio.glosaV2}%.</li>
+                    <li><strong>Var 3 (Comunicação):</strong> ${dadosRelatorio.ocCom} ocorrência(s). Glosa: ${dadosRelatorio.glosaV3}%.</li>
+                    <li><strong>Var 4 (Equipamentos):</strong> ${dadosRelatorio.ocEq} ocorrência(s). Glosa: ${dadosRelatorio.glosaV4}%.</li>
+                </ul>
+
+                <div class="secao-titulo">III – DEMONSTRATIVO FINANCEIRO DA MEDIÇÃO</div>
+                <table>
+                    <tr><th class="left">Descrição do Lançamento</th><th class="right">Valores (R$)</th></tr>
+                    <tr><td class="left">1. Valor Bruto da Fatura / Medição</td><td class="right">${dadosRelatorio.vBruto}</td></tr>
+                    <tr><td class="left">2. Fator de Desconto Total Global</td><td class="right" style="color: #c0392b;">- ${dadosRelatorio.percGlobal}%</td></tr>
+                    <tr><td class="left">3. Valor do Desconto Aplicado (Glosa)</td><td class="right" style="color: #c0392b;">- ${dadosRelatorio.vGlosa}</td></tr>
+                    <tr class="destaque"><td class="left">4. VALOR LÍQUIDO A PAGAR</td><td class="right">${dadosRelatorio.vLiq}</td></tr>
+                </table>
+
+                <div class="assinatura">
+                    <br><br><br>
+                    <div class="linha-ass"></div>
+                    <strong>Gestor(a) / Fiscal do Contrato</strong><br>HUAC - HU Brasil
+                </div>
+                
+                <div style="text-align:center; margin-top:30px;">
+                    <button onclick="window.print()" style="padding: 10px 20px; font-size: 16px; background-color: #27ae60; color: white; border: none; cursor:pointer;">Imprimir Relatório ou Salvar em PDF</button>
+                </div>
+            </body>
+            </html>
+            `;
+            
+            // Abre o relatório em uma nova aba para visualização/impressão
+            let printWindow = window.open('', '_blank');
+            printWindow.document.write(html);
+            printWindow.document.close();
+        }
+
+        // Inicializar a calculadora no carregamento da página
+        window.onload = calcularTudo;
+    </script>
+</body>
+</html>

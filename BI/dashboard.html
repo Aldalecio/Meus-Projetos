@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Gestão Contratual</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 30px;
+        }
+        .dashboard-container {
+            max-width: 1400px;
+            margin: auto;
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            color: #2c3e50;
+            margin: 0 0 10px 0;
+        }
+        .header p {
+            color: #7f8c8d;
+            font-size: 16px;
+            margin: 0;
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .controls label {
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 15px;
+        }
+        .controls select {
+            padding: 10px 15px;
+            font-size: 15px;
+            border-radius: 8px;
+            border: 1px solid #bdc3c7;
+            background-color: #fff;
+            color: #2c3e50;
+            font-weight: 600;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.3s;
+        }
+        .controls select:hover {
+            border-color: #3498db;
+        }
+        .chart-wrapper {
+            position: relative;
+            height: 450px;
+            width: 100%;
+            margin-bottom: 60px;
+        }
+        .legend-box {
+            background-color: #f9f9f9;
+            border-left: 4px solid #95a5a6;
+            padding: 15px;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #ecf0f1;
+            font-size: 13px;
+            color: #95a5a6;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-container">
+        <div class="header">
+            <h1>Evolução Institucional dos Contratos de Prestação de Serviços</h1>
+            <p>Análise Integrada de Efetivo e Faturação Financeira (2018 a 2026)</p>
+        </div>
+
+        <div class="controls">
+            <div class="filter-group">
+                <label for="contratoSelect">Contrato Vigente:</label>
+                <select id="contratoSelect" onchange="filtrarDados()">
+                    <option value="todos">Todos os Contratos (Visão Geral)</option>
+                    <option value="edserv">Nº 28/2017 - EDSERV (2018 a 2024)</option>
+                    <option value="servmais">Nº 24/2024 - SERV MAIS (A partir de 2025)</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="anoSelect">Ano de Competência:</label>
+                <select id="anoSelect" onchange="filtrarDados()">
+                    <option value="todos">Todos os Anos</option>
+                    <option value="18">2018</option>
+                    <option value="19">2019</option>
+                    <option value="20">2020</option>
+                    <option value="21">2021</option>
+                    <option value="22">2022</option>
+                    <option value="23">2023</option>
+                    <option value="24">2024</option>
+                    <option value="25">2025</option>
+                    <option value="26">2026</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="chart-wrapper">
+            <canvas id="graficoGeral"></canvas>
+        </div>
+
+        <div class="chart-wrapper">
+            <canvas id="graficoPostos"></canvas>
+        </div>
+
+        <div class="legend-box">
+            <strong>Nota sobre a categoria "Outros":</strong> 
+            Esta classificação engloba as funções de Almoxarife, Arquivista e Encarregado, conforme discriminado nos relatórios de 2026.
+        </div>
+
+        <div class="footer">
+            &copy; 2026 Aldalécio Vital. Todos os direitos reservados. | Logotipo: HU Brasil
+        </div>
+    </div>
+
+    <script>
+        const baseCompleta = {
+            meses: [
+                /* EDSERV */
+                'Nov/18', 'Dez/18', 'Jan/19', 'Fev/19', 'Mar/19', 'Abr/19', 'Mai/19', 'Jun/19', 'Jul/19', 'Ago/19', 'Set/19', 'Out/19', 'Nov/19', 'Dez/19', 
+                'Jan/20', 'Fev/20', 'Mar/20', 'Abr/20', 'Mai/20', 'Jun/20', 'Jul/20', 'Ago/20', 'Set/20', 'Out/20', 'Nov/20', 'Dez/20', 
+                'Jan/21', 'Fev/21', 'Mar/21', 'Abr/21', 'Mai/21', 'Jun/21', 'Jul/21', 'Ago/21', 'Set/21', 'Out/21', 'Nov/21', 'Dez/21',
+                'Jan/22', 'Fev/22', 'Mar/22', 'Abr/22', 'Mai/22', 'Jun/22', 'Jul/22', 'Ago/22', 'Set/22', 'Out/22', 'Nov/22', 'Dez/22',
+                'Jan/23', 'Fev/23', 'Mar/23', 'Abr/23', 'Mai/23', 'Jun/23', 'Jul/23', 'Ago/23', 'Set/23', 'Out/23', 'Nov/23', 'Dez/23',
+                'Jan/24', 'Fev/24', 'Mar/24', 'Abr/24', 'Mai/24', 'Jun/24', 'Jul/24', 'Ago/24', 'Set/24', 'Out/24', 'Nov/24', 'Dez/24',
+                /* SERV MAIS 2025 */
+                'Jan/25', 'Fev/25', 'Mar/25', 'Abr/25', 'Mai/25', 'Jun/25', 'Jul/25', 'Ago/25', 'Set/25', 'Out/25', 'Nov/25', 'Dez/25',
+                /* SERV MAIS 2026 */
+                'Jan/26', 'Fev/26', 'Mar/26'
+            ],
+            totais: [
+                /* EDSERV */
+                94, 94, 94, 94, 94, 94, 94, 93, 93, 96, 95, 94, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 94, 94, 94, 95, 94, 94, 94, 95, 95, 95, 95,
+                95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 97, 97, 97, 98, 98, 98, 98, 98, 98, 98, 98, 98,
+                /* SERV MAIS 2025 */
+                102, 102, 108, 108, 108, 108, 108, 108, 108, 108, 113, 113,
+                /* SERV MAIS 2026 */
+                113, 113, 116
+            ],
+            valores: [
+                /* EDSERV */
+                242159.84, 242159.84, 242159.84, 242159.84, 242159.84, 242159.84, 242159.84, 239999.12, 239999.12, 252377.20, 253650.43, 252032.12, 252804.73, 253839.57, 
+                253839.57, 246734.48, 231173.02, 242475.22, 236342.35, 245788.64, 245788.64, 254142.86, 255177.50, 255177.50, 253248.05, 253248.05, 
+                274843.91, 276408.01, 278088.37, 276197.76, 277852.52, 296686.62, 294924.77, 290387.08, 292092.68, 295773.75, 296808.44, 296558.43,
+                296558.43, 289531.16, 291920.92, 292188.96, 295987.43, 295244.08, 295244.08, 315707.09, 317627.89, 317627.89, 314600.12, 308806.87,
+                308806.87, 277708.25, 300614.07, 302083.45, 309652.88, 297528.82, 271119.55, 270657.75, 272112.91, 271656.76, 327394.87, 314900.79,
+                311947.18, 348158.30, 344191.83, 347390.42, 349337.70, 365246.83, 372936.81, 374889.28, 378786.26, 372964.80, 368567.88, 374644.32,
+                /* SERV MAIS 2025 */
+                402173.52, 406396.16, 408048.84, 461813.45, 449833.08, 460381.57, 491158.32, 480386.09, 479653.37, 486904.80, 499786.90, 512513.19,
+                /* SERV MAIS 2026 */
+                510584.05, 507651.62, 526087.39
+            ],
+            postos: [
+                { label: 'Auxiliares Operacionais / Doc.', color: '#3498db', data: [39, 39, 39, 39, 39, 39, 39, 39, 39, 38, 40, 39, 39, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37, 40, 39, 39, 39, 40, 39, 39, 39, 40, 40, 40, 40, 39, 39, 39, 39, 39, 39, 39, 39, 39, 39, 39, 39, 39, 39, 39, 39, 39, 39, 39, 39, 39, 39, 39, 39, 40, 40, 40, 41, 41, 41, 41, 41, 41, 41, 41, 41, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, /* 2026 */ 26, 26, 28] },
+                { label: 'Recepcionistas', color: '#1abc9c', data: [21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 24, 24, 24, 26, 26, 26, 26, 26, 26, 26, 26, 26, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, /* 2026 */ 27, 27, 28] },
+                { label: 'Maqueiros', color: '#f1c40f', data: [8, 8, 8, 8, 8, 8, 8, 8, 8, 6, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, /* 2026 */ 9, 9, 9] },
+                { label: 'Porteiros', color: '#e67e22', data: [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, /* 2026 */ 13, 13, 13] },
+                { label: 'Digitadores', color: '#9b59b6', data: [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, /* 2026 */ 4, 4, 4] },
+                { label: 'Motoristas', color: '#34495e', data: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, /* 2026 */ 4, 4, 4] },
+                { label: 'Contínuos', color: '#e84393', data: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, /* 2026 */ 17, 17, 17] },
+                { label: 'Técnicos', color: '#00cec9', data: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, /* 2026 */ 5, 5, 5] },
+                { label: 'Outros (Admin/Almox/Tel)', color: '#95a5a6', data: [6, 6, 6, 6, 6, 6, 6, 5, 5, 11, 6, 6, 6, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 8, 8, 14, 14, 14, 14, 14, 14, 14, 14, 19, 19, /* 2026 */ 8, 8, 8] }
+            ]
+        };
+
+        let chartGeral, chartPostos;
+
+        function inicializarGraficos() {
+            const ctxGeral = document.getElementById('graficoGeral').getContext('2d');
+            chartGeral = new Chart(ctxGeral, {
+                type: 'bar',
+                data: {
+                    labels: [...baseCompleta.meses],
+                    datasets: [
+                        {
+                            label: 'Valor Faturado (R$)',
+                            data: [...baseCompleta.valores],
+                            type: 'line',
+                            borderColor: '#e74c3c',
+                            backgroundColor: '#e74c3c',
+                            borderWidth: 3,
+                            pointRadius: 4,
+                            yAxisID: 'y1',
+                            order: 1
+                        },
+                        {
+                            label: 'Efetivo Total',
+                            data: [...baseCompleta.totais],
+                            backgroundColor: '#2c3e50',
+                            yAxisID: 'y',
+                            order: 2,
+                            barPercentage: 0.6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        title: { display: true, text: 'Visão Geral: Efetivo Total vs. Valor das Medições', font: { size: 16 } },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) label += ': ';
+                                    if (context.dataset.yAxisID === 'y1') {
+                                        return label + new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(context.raw);
+                                    }
+                                    return label + context.raw;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: { type: 'linear', display: true, position: 'left', title: { display: true, text: 'Qtd. Colaboradores' } },
+                        y1: { type: 'linear', display: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'R$' } }
+                    }
+                }
+            });
+
+            const ctxPostos = document.getElementById('graficoPostos').getContext('2d');
+            chartPostos = new Chart(ctxPostos, {
+                type: 'bar',
+                data: {
+                    labels: [...baseCompleta.meses],
+                    datasets: baseCompleta.postos.map(p => ({ label: p.label, data: [...p.data], backgroundColor: p.color }))
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        title: { display: true, text: 'Detalhamento: Composição por Posto de Trabalho', font: { size: 16 } },
+                        tooltip: { mode: 'index', intersect: false }
+                    },
+                    scales: {
+                        x: { stacked: true },
+                        y: { stacked: true, title: { display: true, text: 'Colaboradores por Posto' } }
+                    }
+                }
+            });
+        }
+
+        function filtrarDados() {
+            let contratoFiltro = document.getElementById('contratoSelect').value;
+            let anoFiltro = document.getElementById('anoSelect').value;
+            let indicesPermitidos = [];
+            
+            baseCompleta.meses.forEach((mes, index) => {
+                let ano = mes.split('/')[1];
+                let matchAno = (anoFiltro === 'todos') || (ano === anoFiltro);
+                let matchContrato = (contratoFiltro === 'todos') || 
+                                    (contratoFiltro === 'edserv' && parseInt(ano) <= 24) || 
+                                    (contratoFiltro === 'servmais' && parseInt(ano) >= 25);
+
+                if (matchAno && matchContrato) indicesPermitidos.push(index);
+            });
+
+            const filtrarArray = (arr) => indicesPermitidos.map(i => arr[i]);
+
+            chartGeral.data.labels = filtrarArray(baseCompleta.meses);
+            chartGeral.data.datasets[0].data = filtrarArray(baseCompleta.valores);
+            chartGeral.data.datasets[1].data = filtrarArray(baseCompleta.totais);
+            chartGeral.update();
+
+            chartPostos.data.labels = filtrarArray(baseCompleta.meses);
+            chartPostos.data.datasets.forEach((ds, idx) => ds.data = filtrarArray(baseCompleta.postos[idx].data));
+            chartPostos.update();
+        }
+
+        window.onload = inicializarGraficos;
+    </script>
+</body>
+</html>

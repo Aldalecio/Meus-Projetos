@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Avaliação de Dominância Cerebral</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --dominant-color: #f39c12;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.08);
+        }
+        h1, h2, h3 {
+            text-align: center;
+            color: var(--primary-color);
+        }
+        .instruction {
+            font-size: 1.1em;
+            margin-bottom: 25px;
+            text-align: center;
+            color: var(--secondary-color);
+            padding: 10px;
+            background: #eaf2f8;
+            border-radius: 6px;
+        }
+        .instruction strong {
+            color: var(--primary-color);
+        }
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .option-label {
+            display: flex;
+            align-items: center;
+            background: #fdfdfd;
+            padding: 12px 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .option-label:hover {
+            background: #f1f5f8;
+            border-color: #bdc3c7;
+        }
+        input[type="checkbox"], input[type="radio"] {
+            margin-right: 15px;
+            transform: scale(1.3);
+            cursor: pointer;
+            accent-color: var(--secondary-color);
+        }
+        input:disabled + span {
+            color: #999;
+        }
+        .btn-next {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: var(--secondary-color);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        .btn-next:hover {
+            background: #2980b9;
+        }
+        .error-msg {
+            color: #e74c3c;
+            text-align: center;
+            margin-top: 15px;
+            font-weight: bold;
+            display: none;
+        }
+        #result-container {
+            display: none;
+        }
+        
+        /* Estilos do Relatório Final */
+        .chart-container {
+            margin: 30px 0;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            border: 1px solid #eee;
+        }
+        .bar-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .bar-label {
+            width: 50px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        .bar-track {
+            flex-grow: 1;
+            background: #e0e0e0;
+            height: 20px;
+            border-radius: 10px;
+            margin: 0 15px;
+            overflow: hidden;
+        }
+        .bar-fill {
+            height: 100%;
+            background: var(--secondary-color);
+            transition: width 1s ease-in-out;
+        }
+        .bar-fill.dominant-bar {
+            background: var(--dominant-color);
+        }
+        .bar-value {
+            width: 50px;
+            text-align: right;
+            font-weight: bold;
+            color: #555;
+        }
+        .profile-card {
+            background: #fff;
+            border-left: 6px solid #bdc3c7;
+            padding: 20px;
+            margin-bottom: 25px;
+            border-radius: 0 8px 8px 0;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.05);
+        }
+        .profile-card.dominant {
+            border-left-color: var(--dominant-color);
+            background: #fffcf5;
+            box-shadow: 0 4px 12px rgba(243, 156, 18, 0.15);
+        }
+        .profile-card h3 {
+            margin-top: 0;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .badge {
+            background: var(--dominant-color);
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .profile-card ul {
+            padding-left: 20px;
+            margin-top: 10px;
+        }
+        .profile-card li {
+            margin-bottom: 8px;
+        }
+        .credits {
+            text-align: center;
+            margin-top: 40px;
+            font-size: 13px;
+            color: #7f8c8d;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 id="main-title">Avaliação de Dominância Cerebral</h1>
+    
+    <div id="quiz-container">
+        <h2 id="session-title"></h2>
+        <p class="instruction" id="session-instruction"></p>
+        
+        <form id="form-options">
+            <div class="options-grid" id="options-container">
+                </div>
+        </form>
+
+        <button class="btn-next" onclick="processSession()">Avançar</button>
+        <p class="error-msg" id="error-msg"></p>
+    </div>
+
+    <div id="result-container">
+        <h2>Seu Relatório Analítico</h2>
+        <p style="text-align: center; margin-bottom: 30px; color: #555;">
+            Abaixo está a distribuição da sua dominância cerebral. O ser humano é complexo e utiliza todos os quadrantes, mas o perfil com maior pontuação representa o seu estilo natural predominante de pensamento e comportamento.
+        </p>
+        
+        <div class="chart-container" id="chart-container">
+            </div>
+
+        <div id="profiles-report">
+            </div>
+
+        <button class="btn-next" onclick="location.reload()" style="margin-top: 30px; background: var(--primary-color);">Refazer Avaliação</button>
+    </div>
+
+    <div class="credits">
+        <strong>Software desenvolvido por Aldalécio Vital</strong><br>
+        Baseado na teoria de Dominância Cerebral de Ned Herrmann
+    </div>
+</div>
+
+<script>
+    let userScores = { SE: 0, ID: 0, IE: 0, SD: 0 };
+    let currentSessionIndex = 0;
+
+    const quizData = [
+        {
+            title: "Sessão 1 de 12",
+            instruction: "Marque as <strong>5 alternativas</strong> que representam os sentidos ou situações que fazem você se sentir mais motivado no trabalho:",
+            requiredChoices: 5,
+            inputType: "checkbox",
+            options: [
+                { id: "1.1", text: "Trabalhar sozinho", value: "SE" }, { id: "1.2", text: "Expressar minhas ideias", value: "ID" },
+                { id: "1.3", text: "Estar no controle da situação", value: "IE" }, { id: "1.4", text: "Provocar mudanças", value: "SD" },
+                { id: "1.5", text: "Ouvir e falar", value: "ID" }, { id: "1.6", text: "Criar ou usar recursos visuais", value: "SD" },
+                { id: "1.7", text: "Prestar atenção aos detalhes", value: "IE" }, { id: "1.8", text: "Aspectos técnicos", value: "SE" },
+                { id: "1.9", text: "Trabalhar com pessoas", value: "ID" }, { id: "1.10", text: "Usar números, estatísticas", value: "SE" },
+                { id: "1.11", text: "Oportunidades para fazer experiências", value: "SD" }, { id: "1.12", text: "Planejar", value: "IE" },
+                { id: "1.13", text: "Trabalhar com comunicação", value: "ID" }, { id: "1.14", text: "Fazer algo funcionar", value: "SE" },
+                { id: "1.15", text: "Arriscar-se", value: "SD" }, { id: "1.16", text: "Analisar dados", value: "SE" },
+                { id: "1.17", text: "Lidar com o futuro", value: "SD" }, { id: "1.18", text: "Produzir e organizar", value: "IE" },
+                { id: "1.19", text: "Fazer parte de uma equipe", value: "ID" }, { id: "1.20", text: "Fazer as coisas sempre no prazo previsto", value: "IE" }
+            ]
+        },
+        {
+            title: "Sessão 2 de 12",
+            instruction: "Quando aprendo, gosto de (assinale <strong>5 alternativas</strong>):",
+            requiredChoices: 5,
+            inputType: "checkbox",
+            options: [
+                { id: "2.1", text: "Avaliar e testar teorias", value: "IE" }, { id: "2.2", text: "Obter e quantificar fatos", value: "SE" },
+                { id: "2.3", text: "Ouvir e compartilhar ideias", value: "ID" }, { id: "2.4", text: "Usar minha imaginação", value: "SD" },
+                { id: "2.5", text: "Aplicar análise e lógica", value: "SE" }, { id: "2.6", text: "Ambiente bem informal", value: "SD" },
+                { id: "2.7", text: "Verificar meu entendimento", value: "IE" }, { id: "2.8", text: "Fazer experiências práticas", value: "ID" },
+                { id: "2.9", text: "Pensar sobre as ideias", value: "SE" }, { id: "2.10", text: "Confiar nas intuições", value: "ID" },
+                { id: "2.11", text: "Receber informações passo a passo", value: "IE" }, { id: "2.12", text: "Tomar iniciativas", value: "SD" },
+                { id: "2.13", text: "Elaborar teorias", value: "IE" }, { id: "2.14", text: "Envolvimento emocional", value: "ID" },
+                { id: "2.15", text: "Trabalhar em grupo", value: "ID" }, { id: "2.16", text: "Orientações claras", value: "IE" },
+                { id: "2.17", text: "Fazer descobertas", value: "SD" }, { id: "2.18", text: "Criticar", value: "SE" },
+                { id: "2.19", text: "Perceber logo o quadro geral (o objetivo final)", value: "SD" }, { id: "2.20", text: "Adquirir habilidades pela prática", value: "IE" }
+            ]
+        },
+        {
+            title: "Sessão 3 de 12",
+            instruction: "Prefiro aprender através de (escolha <strong>5 alternativas</strong>):",
+            requiredChoices: 5,
+            inputType: "checkbox",
+            options: [
+                { id: "3.1", text: "Materiais visuais", value: "SD" }, { id: "3.2", text: "Demonstrações", value: "ID" },
+                { id: "3.3", text: "Debates estruturados pelo instrutor", value: "IE" }, { id: "3.4", text: "Palestras formais", value: "SE" },
+                { id: "3.5", text: "Experiências", value: "SD" }, { id: "3.6", text: "Utilizando histórias e música", value: "ID" },
+                { id: "3.7", text: "Exercícios que usam a intuição", value: "ID" }, { id: "3.8", text: "Debate em grupo", value: "SD" },
+                { id: "3.9", text: "Exercícios de análise", value: "SE" }, { id: "3.10", text: "Atividades sequenciais bem planejadas", value: "IE" },
+                { id: "3.11", text: "Analisando números, dados e fatos", value: "SE" }, { id: "3.12", text: "Exemplos com metáforas", value: "SD" },
+                { id: "3.13", text: "Atividades passo a passo de reforço do conteúdo", value: "IE" }, { id: "3.14", text: "Leitura de livros-textos", value: "IE" },
+                { id: "3.15", text: "Discussões de casos voltados para as pessoas", value: "ID" }, { id: "3.16", text: "Discussões de casos voltados para os números e fatos", value: "SE" },
+                { id: "3.17", text: "Métodos tradicionais comprovados", value: "IE" }, { id: "3.18", text: "Agenda bem flexível", value: "SD" },
+                { id: "3.19", text: "Agenda estruturada com antecedência", value: "SE" }, { id: "3.20", text: "Trabalhos bem estruturados", value: "ID" }
+            ]
+        },
+        {
+            title: "Sessão 4 de 12",
+            instruction: "Qual o tipo de pergunta que você mais gosta de fazer? (marque <strong>apenas 1 alternativa</strong>):",
+            requiredChoices: 1,
+            inputType: "radio",
+            options: [
+                { id: "4.1", text: "O quê?", value: "SE" }, { id: "4.2", text: "Como?", value: "IE" },
+                { id: "4.3", text: "Porquê?", value: "SD" }, { id: "4.4", text: "Quem?", value: "ID" }
+            ]
+        },
+        {
+            title: "Sessão 5 de 12",
+            instruction: "Assinale o que você mais gosta de fazer (marque <strong>4 alternativas</strong>):",
+            requiredChoices: 4,
+            inputType: "checkbox",
+            options: [
+                { id: "5.1", text: "Descobrir", value: "SD" }, { id: "5.2", text: "Quantificar", value: "SE" },
+                { id: "5.3", text: "Envolver", value: "ID" }, { id: "5.4", text: "Organizar", value: "IE" },
+                { id: "5.5", text: "Conceituar", value: "SD" }, { id: "5.6", text: "Analisar", value: "SE" },
+                { id: "5.7", text: "Sentir", value: "ID" }, { id: "5.8", text: "Praticar", value: "IE" },
+                { id: "5.9", text: "Teorizar", value: "SE" }, { id: "5.10", text: "Sintetizar", value: "SD" },
+                { id: "5.11", text: "Avaliar", value: "IE" }, { id: "5.12", text: "Interiorizar", value: "ID" },
+                { id: "5.13", text: "Processar", value: "SE" }, { id: "5.14", text: "Ordenar", value: "IE" },
+                { id: "5.15", text: "Explorar", value: "SD" }, { id: "5.16", text: "Compartilhar", value: "ID" }
+            ]
+        },
+        {
+            title: "Sessão 6 de 12",
+            instruction: "Ao comprar um carro, você (marque <strong>5 frases</strong>):",
+            requiredChoices: 5,
+            inputType: "checkbox",
+            options: [
+                { id: "6.1", text: "Compra com base na recomendação de amigos", value: "ID" }, { id: "6.2", text: "Se preocupa com o consumo de combustível", value: "SE" },
+                { id: "6.3", text: "Se preocupa com as formas, a cor e a tecnologia", value: "SD" }, { id: "6.4", text: "Verifica equipamento de segurança e durabilidade", value: "IE" },
+                { id: "6.5", text: "Dá importância à 'sensação' de conforto do veículo", value: "ID" }, { id: "6.6", text: "Faz comparações com outros veículos", value: "SE" },
+                { id: "6.7", text: "Verifica tamanho do porta-malas", value: "IE" }, { id: "6.8", text: "Verifica se encaixa no seu sonho de vida", value: "SD" },
+                { id: "6.9", text: "Pesquisa e planeja antecipadamente como vai utilizá-lo", value: "IE" }, { id: "6.10", text: "Se preocupa com o custo e o valor de troca", value: "SE" },
+                { id: "6.11", text: "Quer 'amar' o carro", value: "ID" }, { id: "6.12", text: "Prefere carros lançados recentemente, novidades", value: "SD" },
+                { id: "6.13", text: "Se preocupa com os requisitos técnicos", value: "IE" }, { id: "6.14", text: "Verifica a facilidade de manutenção", value: "SE" },
+                { id: "6.15", text: "Gosta de experimentar um novo modelo ou fabricante", value: "SD" }, { id: "6.16", text: "Se preocupa com o nome do fabricante", value: "ID" },
+                { id: "6.17", text: "Dá importância à opinião das pessoas", value: "SD" }, { id: "6.18", text: "Quer ver dados e estatísticas sobre o desempenho", value: "SE" },
+                { id: "6.19", text: "Se preocupa com a qualidade do atendimento do revendedor", value: "ID" }, { id: "6.20", text: "Analisa como o carro vai ser útil no seu dia-a-dia", value: "IE" }
+            ]
+        },
+        {
+            title: "Sessão 7 de 12",
+            instruction: "Como você define seu comportamento? (marque <strong>apenas 1 alternativa</strong>):",
+            requiredChoices: 1,
+            inputType: "radio",
+            options: [
+                { id: "7.1", text: "Gosto de organizar", value: "IE" }, { id: "7.2", text: "Gosto de Compartilhar", value: "ID" },
+                { id: "7.3", text: "Gosto de Analisar", value: "SE" }, { id: "7.4", text: "Gosto de Descobrir", value: "SD" }
+            ]
+        },
+        {
+            title: "Sessão 8 de 12",
+            instruction: "Palavras que definem meu estilo (marque <strong>4 alternativas</strong>):",
+            requiredChoices: 4,
+            inputType: "checkbox",
+            options: [
+                { id: "8.1", text: "Organizado", value: "IE" }, { id: "8.2", text: "Analítico", value: "SE" },
+                { id: "8.3", text: "Emocional", value: "ID" }, { id: "8.4", text: "Experimental", value: "SD" },
+                { id: "8.5", text: "Lógico", value: "SE" }, { id: "8.6", text: "Conceitual", value: "SD" },
+                { id: "8.7", text: "Perceptivo", value: "ID" }, { id: "8.8", text: "Sequencial", value: "IE" },
+                { id: "8.9", text: "Teórico", value: "SE" }, { id: "8.10", text: "Explorador", value: "SD" },
+                { id: "8.11", text: "Avaliador", value: "IE" }, { id: "8.12", text: "Cinestésico", value: "ID" },
+                { id: "8.13", text: "Sentimental", value: "ID" }, { id: "8.14", text: "Preparado", value: "IE" },
+                { id: "8.15", text: "Quantitativo", value: "SE" }, { id: "8.16", text: "Sintético", value: "SD" }
+            ]
+        },
+        {
+            title: "Sessão 9 de 12",
+            instruction: "Quais as frases depreciativas que você mais ouve os outros falarem a seu respeito? (marque <strong>5 alternativas</strong>):",
+            requiredChoices: 5,
+            inputType: "checkbox",
+            options: [
+                { id: "9.1", text: "Viciado em números", value: "SE" }, { id: "9.2", text: "Coração mole", value: "ID" },
+                { id: "9.3", text: "Exigente, esforçado", value: "IE" }, { id: "9.4", text: "Vive no mundo da lua", value: "SD" },
+                { id: "9.5", text: "Tem sede de poder", value: "SE" }, { id: "9.6", text: "Fala demais", value: "ID" },
+                { id: "9.7", text: "Não decide sozinho", value: "IE" }, { id: "9.8", text: "Não sabe se concentrar", value: "SD" },
+                { id: "9.9", text: "Frio, insensível", value: "SE" }, { id: "9.10", text: "Fácil de convencer", value: "ID" },
+                { id: "9.11", text: "Sem imaginação", value: "IE" }, { id: "9.12", text: "Maluco", value: "SD" },
+                { id: "9.13", text: "Calculista", value: "SE" }, { id: "9.14", text: "Ingênuo", value: "ID" },
+                { id: "9.15", text: "Bitolado", value: "IE" }, { id: "9.16", text: "Inconsequente", value: "SD" },
+                { id: "9.17", text: "Não se mistura", value: "SE" }, { id: "9.18", text: "Ultra-sensível", value: "ID" },
+                { id: "9.19", text: "Quadrado", value: "IE" }, { id: "9.20", text: "Sem disciplina", value: "SD" }
+            ]
+        },
+        {
+            title: "Sessão 10 de 12",
+            instruction: "Quando tenho que resolver um problema, eu geralmente (marque <strong>apenas 1 alternativa</strong>):",
+            requiredChoices: 1,
+            inputType: "radio",
+            options: [
+                { id: "10.1", text: "Visualizo os 'fatos' tratando-os de forma intuitiva e holística", value: "SD" },
+                { id: "10.2", text: "Organizo os 'fatos' tratando os detalhes de forma realista e cronológica", value: "IE" },
+                { id: "10.3", text: "Sinto os 'fatos' tratando-os de forma expressiva e interpessoal", value: "ID" },
+                { id: "10.4", text: "Analiso os 'fatos' tratando-os de forma lógica e racional", value: "SE" }
+            ]
+        },
+        {
+            title: "Sessão 11 de 12",
+            instruction: "Quando tenho que resolver um problema, eu procuro (marque <strong>apenas 1 alternativa</strong>):",
+            requiredChoices: 1,
+            inputType: "radio",
+            options: [
+                { id: "11.1", text: "Uma visão interpessoal, emocional 'humana'", value: "ID" },
+                { id: "11.2", text: "Uma visão organizada, detalhada, 'cronológica'", value: "IE" },
+                { id: "11.3", text: "Uma visão analítica, lógica, racional, 'de resultados'", value: "SE" },
+                { id: "11.4", text: "Uma visão intuitiva, conceitual, visual, de 'contexto geral'", value: "SD" }
+            ]
+        },
+        {
+            title: "Sessão 12 de 12",
+            instruction: "Quais as frases que mais se aproximam do que você diz? (marque <strong>3 alternativas</strong>):",
+            requiredChoices: 3,
+            inputType: "checkbox",
+            options: [
+                { id: "12.1", text: "Sempre fazemos desta forma", value: "IE" }, { id: "12.2", text: "Vamos ao ponto-chave do problema", value: "SE" },
+                { id: "12.3", text: "Vejamos os valores humanos", value: "ID" }, { id: "12.4", text: "Vamos analisar", value: "SE" },
+                { id: "12.5", text: "Vamos ver o quadro geral", value: "SD" }, { id: "12.6", text: "Vamos ver o desenvolvimento de equipe", value: "ID" },
+                { id: "12.7", text: "Vamos conhecer o resultado", value: "SE" }, { id: "12.8", text: "Este é o grande sucesso conceitual", value: "SD" },
+                { id: "12.9", text: "Vamos manter a lei e a ordem", value: "IE" }, { id: "12.10", text: "Vamos inovar e criar sinergia", value: "SD" },
+                { id: "12.11", text: "Vamos participar e envolver", value: "ID" }, { id: "12.12", text: "É mais seguro desta forma", value: "IE" }
+            ]
+        }
+    ];
+
+    // Textos Exaustivos Baseados na Teoria de Ned Herrmann
+    const profileDescriptions = {
+        SE: {
+            name: "O Analítico",
+            quadrant: "Superior Esquerdo",
+            desc: "O estilo Analítico é altamente racional, lógico e fundamentado em fatos. Indivíduos com esta dominância processam informações de maneira cartesiana e valorizam resultados tangíveis. Têm uma habilidade natural para avaliar viabilidades, resolver problemas complexos com raciocínio lógico e compreender como as coisas funcionam tecnicamente.",
+            traits: [
+                "Analisa e quantifica dados com precisão.",
+                "Abordagem lógica, crítica e realista diante dos problemas.",
+                "Forte inclinação para lidar com números, estatísticas e aspectos financeiros.",
+                "Busca constante pelo 'ponto-chave' e resultados concretos.",
+                "Pode ser percebido como distante emocionalmente devido ao seu foco estrito na tarefa."
+            ]
+        },
+        IE: {
+            name: "O Controlador",
+            quadrant: "Inferior Esquerdo",
+            desc: "O estilo Controlador é a espinha dorsal da organização e do planejamento. Pessoas com essa dominância são metódicas, sequenciais e altamente detalhistas. Elas garantem que as ideias sejam executadas com segurança, estabelecendo regras, rotinas e ações preventivas. São confiáveis, pontuais e guardiãs do 'status quo'.",
+            traits: [
+                "Planejador nato, com forte foco na execução passo a passo.",
+                "Estabelece e segue procedimentos e regras de forma disciplinada.",
+                "Atua de forma preventiva, evitando riscos desnecessários.",
+                "Valoriza a ordem, a pontualidade e ambientes estruturados.",
+                "Pode resistir a mudanças abruptas, preferindo métodos tradicionais já comprovados."
+            ]
+        },
+        ID: {
+            name: "O Relacional",
+            quadrant: "Inferior Direito",
+            desc: "O estilo Relacional é o coração interpessoal da equipe. Indivíduos neste quadrante processam o mundo através dos sentimentos e da empatia. Eles são os grandes comunicadores, harmonizadores e apoiadores. Têm facilidade para ensinar, expressar emoções e garantir que todos se sintam incluídos e valorizados no ambiente de trabalho.",
+            traits: [
+                "Altamente sensível às necessidades dos outros, promovendo um clima harmonioso.",
+                "Facilidade para a comunicação expressiva, gosta de ouvir, falar e compartilhar.",
+                "Trabalha excepcionalmente bem em grupo, atuando como facilitador e mentor.",
+                "Aborda problemas buscando primeiro o impacto humano e relacional.",
+                "Tende a evitar conflitos diretos e valoriza a lealdade e o envolvimento da equipe."
+            ]
+        },
+        SD: {
+            name: "O Experimental",
+            quadrant: "Superior Direito",
+            desc: "O estilo Experimental é a mente imaginativa e visionária. Pessoas com essa dominância têm um pensamento holístico, percebendo o 'quadro geral' antes dos detalhes. São inovadores impetuosos que gostam de quebrar regras para descobrir novas possibilidades. Lidam excepcionalmente bem com a ambiguidade e são orientados para o futuro e para mudanças criativas.",
+            traits: [
+                "Pensamento integrativo, visual e fortemente intuitivo.",
+                "Imaginativo e original; gosta de sintetizar e conceituar ideias soltas.",
+                "Sente-se motivado por desafios, inovações e por causar mudanças.",
+                "Enxerga o fim desde o começo, focando mais na estratégia do que na tática operacional.",
+                "Pode se entediar rapidamente com rotinas rígidas e excesso de detalhes estruturados."
+            ]
+        }
+    };
+
+    function renderSession() {
+        const sessionData = quizData[currentSessionIndex];
+        document.getElementById('session-title').innerText = sessionData.title;
+        document.getElementById('session-instruction').innerHTML = sessionData.instruction;
+        
+        const container = document.getElementById('options-container');
+        container.innerHTML = ""; 
+
+        sessionData.options.forEach(option => {
+            const label = document.createElement('label');
+            label.className = 'option-label';
+            label.innerHTML = `
+                <input type="${sessionData.inputType}" name="quiz_option" value="${option.value}" onchange="handleOptionChange()">
+                <span>${option.text}</span>
+            `;
+            container.appendChild(label);
+        });
+
+        document.getElementById('error-msg').style.display = 'none';
+        window.scrollTo(0, 0); // Rola para o topo ao trocar de sessão
+    }
+
+    function handleOptionChange() {
+        const sessionData = quizData[currentSessionIndex];
+        document.getElementById('error-msg').style.display = 'none';
+
+        if (sessionData.inputType === 'checkbox') {
+            const checkboxes = document.querySelectorAll('input[name="quiz_option"]');
+            const checkedBoxes = document.querySelectorAll('input[name="quiz_option"]:checked');
+
+            if (checkedBoxes.length >= sessionData.requiredChoices) {
+                checkboxes.forEach(box => {
+                    if (!box.checked) box.disabled = true;
+                });
+            } else {
+                checkboxes.forEach(box => box.disabled = false);
+            }
+        }
+    }
+
+    function processSession() {
+        const sessionData = quizData[currentSessionIndex];
+        const checkedBoxes = document.querySelectorAll('input[name="quiz_option"]:checked');
+        const errorMsg = document.getElementById('error-msg');
+
+        if (checkedBoxes.length !== sessionData.requiredChoices) {
+            errorMsg.innerText = `Por favor, selecione exatamente ${sessionData.requiredChoices} opção(ões) antes de avançar.`;
+            errorMsg.style.display = 'block';
+            return;
+        }
+
+        checkedBoxes.forEach(box => {
+            userScores[box.value] += 1;
+        });
+
+        currentSessionIndex++;
+
+        if (currentSessionIndex < quizData.length) {
+            renderSession();
+        } else {
+            generateFinalReport();
+        }
+    }
+
+    function generateFinalReport() {
+        document.getElementById('main-title').style.display = 'none';
+        document.getElementById('quiz-container').style.display = 'none';
+        document.getElementById('result-container').style.display = 'block';
+
+        const totalPoints = 40; // Soma total de escolhas possíveis (5+5+5+1+4+5+1+4+5+1+1+3)
+        let maxScore = 0;
+        let dominantProfiles = [];
+
+        // Descobrir a pontuação máxima para identificar o(s) dominante(s)
+        for (let key in userScores) {
+            if (userScores[key] > maxScore) {
+                maxScore = userScores[key];
+                dominantProfiles = [key];
+            } else if (userScores[key] === maxScore) {
+                dominantProfiles.push(key);
+            }
+        }
+
+        // Renderizar o Gráfico de Barras
+        const chartContainer = document.getElementById('chart-container');
+        const order = ['SE', 'IE', 'ID', 'SD']; // Ordem de apresentação das barras
+        
+        order.forEach(key => {
+            const percentage = Math.round((userScores[key] / totalPoints) * 100);
+            const isDominant = dominantProfiles.includes(key);
+            
+            chartContainer.innerHTML += `
+                <div class="bar-row">
+                    <div class="bar-label">${key}</div>
+                    <div class="bar-track">
+                        <div class="bar-fill ${isDominant ? 'dominant-bar' : ''}" style="width: ${percentage}%;"></div>
+                    </div>
+                    <div class="bar-value">${percentage}%</div>
+                </div>
+            `;
+        });
+
+        // Renderizar os Perfis (Destacando os Dominantes no topo)
+        const reportContainer = document.getElementById('profiles-report');
+        
+        // Primeiro, adiciona os dominantes
+        dominantProfiles.forEach(key => {
+            const profile = profileDescriptions[key];
+            const traitsList = profile.traits.map(t => `<li>${t}</li>`).join('');
+            
+            reportContainer.innerHTML += `
+                <div class="profile-card dominant">
+                    <h3>${profile.name} (${profile.quadrant}) <span class="badge">🏆 Perfil Dominante</span></h3>
+                    <p><strong>Pontuação: ${userScores[key]} escolhas</strong></p>
+                    <p>${profile.desc}</p>
+                    <ul>${traitsList}</ul>
+                </div>
+            `;
+        });
+
+        // Depois, adiciona os perfis secundários (não dominantes)
+        order.forEach(key => {
+            if (!dominantProfiles.includes(key)) {
+                const profile = profileDescriptions[key];
+                const traitsList = profile.traits.map(t => `<li>${t}</li>`).join('');
+                
+                reportContainer.innerHTML += `
+                    <div class="profile-card">
+                        <h3>${profile.name} (${profile.quadrant})</h3>
+                        <p><strong>Pontuação: ${userScores[key]} escolhas</strong></p>
+                        <p>${profile.desc}</p>
+                        <ul>${traitsList}</ul>
+                    </div>
+                `;
+            }
+        });
+    }
+
+    window.onload = renderSession;
+</script>
+
+</body>
+</html>
